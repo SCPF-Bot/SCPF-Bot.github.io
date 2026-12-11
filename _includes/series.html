@@ -1,0 +1,119 @@
+{% comment %}
+  Series navigation: Previous/Next buttons with counter for sibling pages in the same directory.
+  Renders nothing if fewer than 2 pages exist.
+  Buttons show only "Back" / "Next" + arrow icon (no page titles).
+  Active buttons: solid primary with rounded corners.
+  Missing buttons: not rendered at all.
+  Uses Bootstrap 5 + FontAwesome.
+  Accessible: aria-label attributes on nav and anchor elements.
+{% endcomment %}
+
+{% assign current_dir = page.dir %}
+{% assign siblings = "" | split: "" %}
+
+{% for p in site.pages %}
+  {% assign p_ext = p.path | split: "." | last | prepend: "." %}
+  {% if p.dir == current_dir and (p_ext == ".md" or p_ext == ".html") %}
+    {% assign siblings = siblings | push: p %}
+  {% endif %}
+{% endfor %}
+
+{% assign siblings = siblings | sort: "name" %}
+{% assign total_siblings = siblings.size %}
+
+{% if total_siblings >= 2 %}
+  {% assign current_index = -1 %}
+  {% for s in siblings %}
+    {% if s.path == page.path %}
+      {% assign current_index = forloop.index0 %}
+      {% break %}
+    {% endif %}
+  {% endfor %}
+
+  {% assign prev_index = current_index | minus: 1 %}
+  {% assign next_index = current_index | plus: 1 %}
+  {% assign last_index = total_siblings | minus: 1 %}
+
+  <style>
+    .series-nav {
+      display: grid;
+      grid-template-columns: 1fr auto 1fr;
+      align-items: center;
+      gap: 1rem;
+      margin: 2rem 0 1.5rem;
+    }
+    .series-nav .prev-col,
+    .series-nav .next-col {
+      display: flex;
+    }
+    .series-nav .prev-col {
+      justify-content: flex-start;
+    }
+    .series-nav .next-col {
+      justify-content: flex-end;
+    }
+    .series-nav .counter {
+      text-align: center;
+      white-space: nowrap;
+      font-size: 0.9em;
+      opacity: 0.7;
+    }
+    .series-nav .btn-primary {
+      border-radius: 0.5rem;
+      padding: 0.5rem 1.1rem;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-weight: 500;
+      transition: opacity 0.2s ease, transform 0.15s ease;
+      text-decoration: none;
+    }
+    .series-nav .btn-primary:hover {
+      opacity: 0.85;
+      transform: translateY(-1px);
+    }
+    .series-nav .btn-primary i {
+      font-size: 0.9em;
+    }
+    @media (max-width: 576px) {
+      .series-nav {
+        gap: 0.5rem;
+      }
+      .series-nav .btn-primary {
+        font-size: 0.875rem;
+        padding: 0.375rem 0.75rem;
+      }
+    }
+  </style>
+
+  <nav class="series-nav" aria-label="Series navigation">
+    <!-- Previous page -->
+    <div class="prev-col">
+      {% if prev_index >= 0 %}
+        {% assign prev = siblings[prev_index] %}
+        <a href="{{ prev.url | relative_url }}"
+           class="btn btn-primary"
+           aria-label="Go to previous page: {{ prev.title | default: 'Previous' }}">
+          <i class="fas fa-arrow-left" aria-hidden="true"></i> Back
+        </a>
+      {% endif %}
+    </div>
+
+    <!-- Page counter -->
+    <div class="counter text-muted" aria-live="polite" aria-atomic="true">
+      Page {{ current_index | plus: 1 }} of {{ total_siblings }}
+    </div>
+
+    <!-- Next page -->
+    <div class="next-col">
+      {% if next_index <= last_index %}
+        {% assign next = siblings[next_index] %}
+        <a href="{{ next.url | relative_url }}"
+           class="btn btn-primary"
+           aria-label="Go to next page: {{ next.title | default: 'Next' }}">
+          Next <i class="fas fa-arrow-right" aria-hidden="true"></i>
+        </a>
+      {% endif %}
+    </div>
+  </nav>
+{% endif %}
